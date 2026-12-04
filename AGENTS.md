@@ -7,7 +7,7 @@
 - **Entry points**:
   - `cmd/server/` - control plane as an HTTP server (containers, local stack)
   - `cmd/agent/` - the agent
-  - `cmd/lambda/` - control plane on Lambda: API Gateway HTTP API (payload 2.0) and function URL events to the same HTTP handler, and `{"sealer": "tick"}` events from a schedule to ticks
+  - `cmd/lambda/` - control plane on Lambda: API Gateway REST API (payload 1.0, converted to and from 2.0), HTTP API (payload 2.0) and function URL events to the same HTTP handler, and `{"sealer": "tick"}` events from a schedule to ticks
   - `internal/app/` - wires the control plane together from its configuration, for `cmd/server` and `cmd/lambda` alike, with the ticker that advances reseal schedules and runs in a container; with the GitHub App's credentials in an SSM parameter that does not exist yet, starts in setup mode and switches to the App once the setup page creates it
 - **Packages**:
   - `internal/config/` - reads and validates all configuration; nothing else reads the environment
