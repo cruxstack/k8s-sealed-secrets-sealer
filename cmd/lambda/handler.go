@@ -25,8 +25,9 @@ const maxResponseBytes = 4 << 20
 const tickMargin = 10 * time.Second
 
 // handler serves API Gateway HTTP API (payload format 2.0) and Lambda
-// function URL requests, which share one event format, with the control
-// plane's HTTP handler, and ticks with tick.
+// function URL requests, which share one event format, and API Gateway REST
+// API requests (payload format 1.0), converted to and from that format, with
+// the control plane's HTTP handler, and ticks with tick.
 type handler struct {
 	next   http.Handler
 	tick   func(context.Context) error
@@ -39,15 +40,26 @@ type tickEvent struct {
 }
 
 // handle runs a tick for a tick event, and serves any other event as an
-// HTTP request.
+// HTTP request, in the payload format it came in.
 func (h *handler) handle(ctx context.Context, raw json.RawMessage) (any, error) {
 	var t tickEvent
 	if json.Unmarshal(raw, &t) == nil && t.Sealer == "tick" {
 		return h.runTick(ctx)
 	}
+	if isRESTEvent(raw) {
+		var e events.APIGatewayProxyRequest
+		if err := json.Unmarshal(raw, &e); err != nil {
+			return nil, errors.New("unsupported event: expected an API Gateway REST API (payload format 1.0) request")
+		}
+		resp, err := h.invoke(ctx, fromREST(e))
+		if err != nil {
+			return nil, err
+		}
+		return toREST(resp), nil
+	}
 	var e events.APIGatewayV2HTTPRequest
 	if err := json.Unmarshal(raw, &e); err != nil {
-		return nil, errors.New("unsupported event: expected a tick, or an API Gateway HTTP API (payload format 2.0) or function URL request")
+		return nil, errors.New("unsupported event: expected a tick, or an API Gateway REST API (payload format 1.0), HTTP API (payload format 2.0) or function URL request")
 	}
 	return h.invoke(ctx, e)
 }

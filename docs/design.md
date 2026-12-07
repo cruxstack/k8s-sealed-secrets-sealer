@@ -93,7 +93,7 @@ Non-goals for v1:
   CloudFront + WAF (sealer.dev.example.com)
      │
      ▼
-  API Gateway (HTTP API) ◄─────────────── agents (below)
+  API Gateway (REST API) ◄─────────────── agents (below)
      │
      ▼
   Lambda: control plane ────────────────► GitHub App (read files, open PRs)
@@ -127,7 +127,7 @@ flowchart TB
 
   subgraph cp_env["Control plane: one env, or several on one URL"]
     edge["CloudFront + WAF<br/>sealer.dev.example.com"]
-    apigw["API Gateway (HTTP API)"]
+    apigw["API Gateway (REST API)"]
     cp["Control plane<br/>Lambda or container"]
     ddb[("DynamoDB<br/>agents, keys, escrow,<br/>commands, sessions")]
     transit["KMS transit key"]
@@ -156,7 +156,7 @@ flowchart TB
 **Control plane.** One Go binary with two entry points that serve the same
 router:
 
-- `cmd/lambda`: the preferred mode. API Gateway HTTP API invokes Lambda.
+- `cmd/lambda`: the preferred mode. API Gateway invokes Lambda.
   CloudFront and WAF sit in front. The UI is embedded in the binary and
   CloudFront caches its hashed assets.
 - `cmd/server`: a plain HTTP server for running as a container, for example
@@ -1817,8 +1817,9 @@ enforce key policies, so "the control plane cannot decrypt" and "an agent can
 only decrypt its own commands" are not tested locally. They are left to the
 Terraform module, not released yet, and the control plane's transit client
 exposes no decrypt method. The Lambda entry point (`cmd/lambda`) is tested
-with unit tests that pass it API Gateway HTTP API events, the format
-function URLs share; it does not run in the local stack.
+with unit tests that pass it API Gateway REST API events (payload format
+1.0) and HTTP API events (payload format 2.0, the format function URLs
+share); it does not run in the local stack.
 
 ## 15. Deployment
 
@@ -1835,30 +1836,30 @@ provenance attestation (`gh attestation verify`), and the images carry
 SBOMs.
 
 **On Lambda** the control plane is the same HTTP handler as in a container,
-behind an API Gateway HTTP API (payload format 2.0, `$default` stage) or a
-function URL; CloudFront and WAF sit in front. The function's timeout must
-exceed the agents' longest command poll (25 seconds), and API Gateway's 30
-seconds bound every request. The function keeps no state between requests:
-anything durable is in DynamoDB, and the remote JWKS of Kubernetes issuers
-are cached per instance. Secrets come from SSM Parameter Store: any setting
-may hold a parameter's ARN instead of its value, read at start. The agent
-registry, which can outgrow Lambda's 4 KB of environment variables, can be
-given the same way (`APP_REGISTRY`, an advanced-tier parameter up to 8 KB),
-and is then read again about once a minute (section 4), or packaged as a
-file. The function's role needs `ssm:GetParameter` on those parameters (and
-`kms:Decrypt` for SecureStrings), and `ssm:PutParameter` on the GitHub
-App's when the setup page creates it (section 12), the table's DynamoDB
-actions and
-`kms:Decrypt` on its KMS key, and `kms:GenerateDataKey` on the transit key.
-An EventBridge Scheduler schedule invokes the function every minute with
-`{"sealer": "tick"}` to run reseal schedules (section 16); its role needs
-`lambda:InvokeFunction` on the function. Each agent holds a Lambda
-invocation most of the time, so past about 50 agents a container costs
-less; [docs/operations.md](operations.md) has the size limits and what each
-agent costs.
+behind an API Gateway REST API (payload format 1.0, converted to and from 2.0 at
+the entry point), an HTTP API (payload format 2.0) or a function URL; CloudFront
+and WAF sit in front. A REST API can use a TLS policy with post-quantum key
+exchange, which an HTTP API cannot. The function's timeout must exceed the
+agents' longest command poll (25 seconds), and API Gateway's 29 seconds bound
+every request. The function keeps no state between requests: anything durable is
+in DynamoDB, and the remote JWKS of Kubernetes issuers are cached per instance.
+Secrets come from SSM Parameter Store: any setting may hold a parameter's ARN
+instead of its value, read at start. The agent registry, which can outgrow
+Lambda's 4 KB of environment variables, can be given the same way
+(`APP_REGISTRY`, an advanced-tier parameter up to 8 KB), and is then read again
+about once a minute (section 4), or packaged as a file. The function's role
+needs `ssm:GetParameter` on those parameters (and `kms:Decrypt` for
+SecureStrings), and `ssm:PutParameter` on the GitHub App's when the setup page
+creates it (section 12), the table's DynamoDB actions and `kms:Decrypt` on its
+KMS key, and `kms:GenerateDataKey` on the transit key. An EventBridge Scheduler
+schedule invokes the function every minute with `{"sealer": "tick"}` to run
+reseal schedules (section 16); its role needs `lambda:InvokeFunction` on the
+function. Each agent holds a Lambda invocation most of the time, so past about
+50 agents a container costs less; [docs/operations.md](operations.md) has the
+size limits and what each agent costs.
 
 AWS infrastructure lives in a separate repository,
-`terraform-aws-k8s-sealed-secrets-sealer`: API Gateway HTTP API, Lambda,
+`terraform-aws-k8s-sealed-secrets-sealer`: API Gateway REST API, Lambda,
 CloudFront and WAF, the DynamoDB table (PITR, TTL, CMK), the transit and
 escrow KMS keys with their policies, the AWS Backup plan and the agent IAM
 roles. An env is one instance of that module, in whichever region suits,

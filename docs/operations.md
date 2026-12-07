@@ -252,7 +252,7 @@ by `opened_at`): while it is open, later runs skip its repository.
 | ConfigMap: 1 MiB              | The chart's registry       | Thousands of agents          |
 | DynamoDB item: 400 KB         | A seal                     | A value of 64 KiB, and 224   |
 |                               |                            | KiB with its targets         |
-| API Gateway: 30 seconds       | Every request              | Command polls of 20 seconds  |
+| API Gateway: 29 seconds       | Every request              | Command polls of 20 seconds  |
 
 [deployment.md](deployment.md) shows the tagged key policy statement
 (step 1) and registry files (step 3).
@@ -263,7 +263,7 @@ On Lambda, an agent costs mostly the invocation it holds: it polls for
 commands with a 20-second wait, one poll after another, so one invocation
 per agent runs all the time, and Lambda bills that time. Per agent, per
 month, at AWS's us-east-1 list prices (Lambda arm64 $0.0000133 per
-GB-second, HTTP API $1 per million requests, DynamoDB on demand $0.125 per
+GB-second, REST API $3.50 per million requests, DynamoDB on demand $0.125 per
 million read units and $0.625 per million write units), with a handful of
 keys per cluster:
 
@@ -271,13 +271,13 @@ keys per cluster:
 | ----------------------------------------------------------- | -------------------- |
 | Lambda, the held poll, with 128 MB of memory                | $4.40                |
 | Lambda, the held poll, with 256 MB of memory                | $8.80                |
-| API Gateway: a poll every 20 seconds, a check-in every 15   | $0.30                |
+| API Gateway: a poll every 20 seconds, a check-in every 15   | $1.06                |
 | DynamoDB: the held poll queries the agent's commands twice  | $0.65                |
 | a second (strongly consistent)                              |                      |
 | DynamoDB: each check-in writes the agent's state and reads  | $0.25 + $0.02 × N    |
 | every agent's, N in all                                     |                      |
 
-So an agent costs about $6 to $10 a month in an env of 10 agents, and
+So an agent costs about $7 to $11 a month in an env of 10 agents, and
 about $2 more in one of 100. The check-in reads grow with the square of
 the env's agents. In a container, the held polls cost nothing extra: one
 process holds them all, and the DynamoDB costs are the same.

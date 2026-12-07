@@ -1,9 +1,9 @@
 // Command lambda runs the control plane as an AWS Lambda function
-// (provided.al2023, built as "bootstrap") behind an API Gateway HTTP API or a
-// function URL. It serves the same routes as cmd/server, with the same
-// configuration; settings given as SSM parameter ARNs are read at start. An
-// invocation whose payload is {"sealer": "tick"}, from an EventBridge
-// Scheduler schedule, advances reseal schedules and runs instead.
+// (provided.al2023, built as "bootstrap") behind an API Gateway REST API, an
+// HTTP API or a function URL. It serves the same routes as cmd/server, with
+// the same configuration; settings given as SSM parameter ARNs are read at
+// start. An invocation whose payload is {"sealer": "tick"}, from an
+// EventBridge Scheduler schedule, advances reseal schedules and runs instead.
 package main
 
 import (
