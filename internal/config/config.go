@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"k8s.io/apimachinery/pkg/api/validate/content"
 	"k8s.io/apimachinery/pkg/util/validation"
 
 	"github.com/cruxstack/k8s-sealed-secrets-sealer/internal/protocol"
@@ -544,7 +545,7 @@ func (r *reader) integer(key string, fallback int64) int64 {
 // qualifiedName reads a Kubernetes annotation key.
 func (r *reader) qualifiedName(key, fallback string) string {
 	v := r.str(key, fallback)
-	if msgs := validation.IsQualifiedName(v); len(msgs) > 0 {
+	if msgs := content.IsLabelKey(v); len(msgs) > 0 {
 		r.fail("%s must be an annotation key: %s", key, strings.Join(msgs, "; "))
 	}
 	return v
