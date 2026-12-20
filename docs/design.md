@@ -29,7 +29,7 @@ Goals:
   nothing uses any more can be deleted (section 16).
 - **Runs and is tested locally** on a single k3d cluster.
 - **Agnostic.** Annotation keys, environment, region and cluster names are all
-  configuration. The project is MIT licensed.
+  configuration. The project is Apache-2.0 licensed.
 
 Non-goals for v1:
 
