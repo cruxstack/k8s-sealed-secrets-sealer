@@ -90,11 +90,11 @@ jobs:
               --label "org.opencontainers.image.source=${source}" \
               --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
               --label "org.opencontainers.image.version=${VERSION}" \
-              --label "org.opencontainers.image.licenses=MIT" \
+              --label "org.opencontainers.image.licenses=Apache-2.0" \
               --annotation "index:org.opencontainers.image.source=${source}" \
               --annotation "index:org.opencontainers.image.revision=${GITHUB_SHA}" \
               --annotation "index:org.opencontainers.image.version=${VERSION}" \
-              --annotation "index:org.opencontainers.image.licenses=MIT" \
+              --annotation "index:org.opencontainers.image.licenses=Apache-2.0" \
               --annotation "index:org.opencontainers.image.description=k8s-sealed-secrets-sealer ${target}" \
               --provenance=mode=max --sbom=true \
               --tag "${image}:${VERSION}" --metadata-file "$meta" --push .
