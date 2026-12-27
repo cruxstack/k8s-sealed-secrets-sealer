@@ -4,7 +4,7 @@
 
 # The web UI is plain static files, so it builds once on the build machine's
 # platform. Install scripts stay disabled.
-FROM --platform=$BUILDPLATFORM node:26.13.0-alpine3.24@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS web
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
@@ -46,13 +46,13 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         -o /out/agent ./cmd/agent
 
 # static, CA certificates, no shell; runs as uid 65532
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329 AS control-plane
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS control-plane
 COPY --from=build-control-plane /out/server /server
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/server"]
 
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329 AS agent
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS agent
 COPY --from=build-agent /out/agent /agent
 USER 65532:65532
 EXPOSE 8081
